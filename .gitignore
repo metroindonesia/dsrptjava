@@ -1,0 +1,18 @@
+# Credentials & local config
+ifx_config.properties
+ifx_cred.xml
+viewer_target.txt
+
+# Generated data & dashboards
+*.csv
+Metro Daily Sales Dashboard.html
+Metro Daily Sales - Viewer.html
+metro-dsr-viewer.html
+
+# Logs
+pull_log.txt
+pull_status.txt
+cron.log
+
+# Proprietary JDBC driver
+ifxjdbc.jar

@@ -1,0 +1,3 @@
+# Opsional: folder tambahan untuk salinan Viewer (misalnya folder OneDrive/SharePoint tim).
+# Ganti nama file ini menjadi viewer_target.txt, lalu isi satu path folder per baris.
+C:\Path\Ke\Folder\Shared
