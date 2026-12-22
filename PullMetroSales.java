@@ -610,8 +610,7 @@ public class PullMetroSales {
                 || name.equals("detail_mtd_ytd.csv")
                 || name.equals("ch_detail.csv")
                 || name.equals("disc_mix.csv")
-                || name.equals("weekly_detail.csv")
-                || name.equals("pl_data.json");
+                || name.equals("weekly_detail.csv");
     }
 
     private static String buildBundleJson(Map<String, String> files, String pullTxt) {

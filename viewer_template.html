@@ -112,7 +112,7 @@ details summary{cursor:pointer;color:var(--muted)}details li{color:var(--muted);
     <span id="rfs" style="width:100%"></span>
     <span>Data s.d. <b id="asof"></b> · LY tanpa toko yang sudah tutup (sama dengan Mailer) · Netsale incl. PPN · GP% = GM ÷ NSLV · tile &amp; chart dalam Rp miliar (M), tabel dalam Rp juta</span>
   </div>
-  <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="dash">Dashboard</button><button type="button" class="tab" data-tab="wk">Weekly (ISO)</button><button type="button" class="tab" data-tab="pl">P&amp;L Toko &amp; Kategori</button></div>
+  <div class="tabs" role="tablist"><button type="button" class="tab on" data-tab="dash">Dashboard</button><button type="button" class="tab" data-tab="wk">Weekly (ISO)</button></div>
   <div id="tab-dash" class="tabpane">
   <section class="kpis" id="kpis"></section>
   <section class="duo">
@@ -909,7 +909,7 @@ function apply(texts,pull){
   let rows=[],tg=[];Object.keys(texts).filter(n=>RXT.test(n)).forEach(n=>{tg=tg.concat(mdParseTarget(texts[n]))});const names=Object.keys(texts).filter(n=>RX.test(n)).sort();
   if(!names.length)throw new Error('Tidak ada file qN_YYYY.csv. Pilih folder Data\\_dashboard.');
   names.forEach(n=>{rows=rows.concat(mdParseCsv(texts[n]))});
-  D=mdCompute(rows,tg);if(texts['detail_mtd_ytd.csv'])DET=mdParseDetail(texts['detail_mtd_ytd.csv']);if(texts['disc_mix.csv']){try{DISC=mdParseDisc(texts['disc_mix.csv'])}catch(e){}}if(texts['weekly_detail.csv']){try{WDET=mdParseWdet(texts['weekly_detail.csv'])}catch(e){}}if(texts['ch_detail.csv']){try{CHD=mdParseChd(texts['ch_detail.csv'])}catch(e){}}if(texts['pl_data.json']){try{PL=JSON.parse(texts['pl_data.json']);document.getElementById('plper').replaceChildren();document.getElementById('plcat').replaceChildren()}catch(e){}}renderInsight();buildSel();render();
+  D=mdCompute(rows,tg);if(texts['detail_mtd_ytd.csv'])DET=mdParseDetail(texts['detail_mtd_ytd.csv']);if(texts['disc_mix.csv']){try{DISC=mdParseDisc(texts['disc_mix.csv'])}catch(e){}}if(texts['weekly_detail.csv']){try{WDET=mdParseWdet(texts['weekly_detail.csv'])}catch(e){}}if(texts['ch_detail.csv']){try{CHD=mdParseChd(texts['ch_detail.csv'])}catch(e){}}renderInsight();buildSel();render();
   status('✓ Dimuat '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' dari '+names.length+' file · data s.d. '+day(D.asof)+(pull?' · tarikan database terakhir: '+pull.trim():''),'ok');
 }
 async function fromDir(pick){
