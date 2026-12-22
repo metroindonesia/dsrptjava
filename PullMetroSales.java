@@ -144,6 +144,7 @@ public class PullMetroSales {
 
             if (!hasRange) {
                 try { pullDetail(maxd); } catch (Exception e) { log("GAGAL  detail_mtd_ytd.csv  " + e.getMessage()); }
+                try { pullChDetail(maxd); } catch (Exception e) { log("GAGAL  ch_detail.csv  " + e.getMessage()); }
                 try { pullDisc(maxd); } catch (Exception e) { log("GAGAL  disc_mix.csv  " + e.getMessage()); }
                 try { pullWeeklyDetail(maxd); } catch (Exception e) { log("GAGAL  weekly_detail.csv  " + e.getMessage()); }
             }
@@ -304,6 +305,84 @@ public class PullMetroSales {
 
         long secs = Duration.between(t0, Instant.now()).toSeconds();
         log(String.format("OK  detail_mtd_ytd.csv  asof=%s  baris=%d  %ds", asofStr, rows.size(), secs));
+    }
+
+    /**
+     * Penjualan per toko x kategori x dept x class x channel (flag_mesin) untuk
+     * hari terakhir, hari retail LY (H-364), MTD, MTD LY, YTD, YTD LY.
+     * Dipakai tabel "Per toko per channel" (Harian/MTD/YTD) dan drill-down-nya.
+     */
+    private void pullChDetail(String asofStr) throws Exception {
+        Instant t0 = Instant.now();
+        LocalDate as = LocalDate.parse(asofStr, DATE_FMT);
+        LocalDate mF = as.withDayOfMonth(1);
+        LocalDate yF = as.withDayOfYear(1);
+        LocalDate asL = as.minusYears(1);
+        LocalDate mFL = mF.minusYears(1);
+        LocalDate yFL = yF.minusYears(1);
+        LocalDate rw = as.minusDays(364);
+
+        LocalDate[] params = {
+            as, as, rw, rw, mF, as, mFL, asL, yF, as, yFL, asL,
+            yF, as, yFL, asL, rw, rw
+        };
+
+        String sql = """
+            SELECT d.branch_abbr, d.ctg_name, d.dept_name, d.class_name, d.flag_mesin,
+              SUM(CASE WHEN d.tgl BETWEEN ? AND ? THEN d.netsale ELSE 0 END) AS day_ns,
+              SUM(CASE WHEN d.tgl BETWEEN ? AND ? THEN d.netsale ELSE 0 END) AS rtlwk_ns,
+              SUM(CASE WHEN d.tgl BETWEEN ? AND ? THEN d.netsale ELSE 0 END) AS mtd_ns,
+              SUM(CASE WHEN d.tgl BETWEEN ? AND ? THEN d.netsale ELSE 0 END) AS mtdly_ns,
+              SUM(CASE WHEN d.tgl BETWEEN ? AND ? THEN d.netsale ELSE 0 END) AS ytd_ns,
+              SUM(CASE WHEN d.tgl BETWEEN ? AND ? THEN d.netsale ELSE 0 END) AS ytdly_ns
+            FROM ptmrm.dpcs_mgn d, branch b
+            WHERE (d.tgl BETWEEN ? AND ? OR d.tgl BETWEEN ? AND ? OR d.tgl BETWEEN ? AND ?)
+              AND d.class_no < '9000' AND d.store_no <> 'FD' AND d.store_no = b.branch_no
+            GROUP BY 1, 2, 3, 4, 5
+            """;
+
+        String[] numCols = {"day_ns", "rtlwk_ns", "mtd_ns", "mtdly_ns", "ytd_ns", "ytdly_ns"};
+        List<String> rows = new ArrayList<>();
+
+        try (Connection cn = openConnection();
+             PreparedStatement ps = cn.prepareStatement(sql)) {
+            ps.setQueryTimeout(1800);
+            for (int i = 0; i < params.length; i++) {
+                ps.setDate(i + 1, Date.valueOf(params[i]));
+            }
+            try (ResultSet rd = ps.executeQuery()) {
+                while (rd.next()) {
+                    List<String> nums = new ArrayList<>(numCols.length);
+                    boolean allZero = true;
+                    for (String c : numCols) {
+                        String v = round0(getDecimal(rd, c));
+                        if (!v.equals("0")) allZero = false;
+                        nums.add(v);
+                    }
+                    if (allZero) continue;
+                    String ch = cleanStr(rd.getString("flag_mesin"));
+                    if (ch.isEmpty()) ch = "TIDAK TERISI";
+                    List<String> cols = new ArrayList<>(12);
+                    cols.add(asofStr);
+                    cols.add(cleanStr(rd.getString("branch_abbr")));
+                    cols.add(cleanStr(rd.getString("ctg_name")));
+                    cols.add(cleanStr(rd.getString("dept_name")));
+                    cols.add(cleanStr(rd.getString("class_name")));
+                    cols.add(ch);
+                    cols.addAll(nums);
+                    rows.add(String.join(",", cols));
+                }
+            }
+        }
+
+        Collections.sort(rows);
+        List<String> out = new ArrayList<>(rows.size() + 1);
+        out.add("asof,store,kategori,dept,class,channel," + String.join(",", numCols));
+        out.addAll(rows);
+        writeLinesAtomic(baseDir.resolve("ch_detail.csv"), out);
+
+        long secs = Duration.between(t0, Instant.now()).toSeconds();
+        log(String.format("OK  ch_detail.csv  asof=%s  baris=%d  %ds", asofStr, rows.size(), secs));
     }
 
     private void pullDisc(String asofStr) throws Exception {
@@ -529,10 +608,10 @@ public class PullMetroSales {
         return Q_FILE_RX.matcher(name).matches()
                 || TARGET_FILE_RX.matcher(name).matches()
                 || name.equals("detail_mtd_ytd.csv")
+                || name.equals("ch_detail.csv")
                 || name.equals("disc_mix.csv")
                 || name.equals("weekly_detail.csv")
-                || name.equals("pl_data.json")
-                || name.equals("insight.json");
+                || name.equals("pl_data.json");
     }
 
     private static String buildBundleJson(Map<String, String> files, String pullTxt) {

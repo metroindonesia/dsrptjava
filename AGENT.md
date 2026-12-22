@@ -29,7 +29,7 @@ This project pulls daily, MTD/YTD, discount-mix, and weekly sales data from an *
 | `ifx_config.example.properties` | Example JDBC configuration (`jdbc.url`, `jdbc.user`, `jdbc.password`). |
 | `ifx_config.properties` | Local JDBC credentials (**gitignored — never commit**). |
 | `viewer_target.example.txt` | Example target path file for copying the viewer HTML. |
-| `q[1-4]_YYYY.csv`, `detail_mtd_ytd.csv`, `disc_mix.csv`, `weekly_detail.csv`, `target_YYYY.csv` | Generated/input CSV datasets (**gitignored**). |
+| `q[1-4]_YYYY.csv`, `detail_mtd_ytd.csv`, `ch_detail.csv`, `disc_mix.csv`, `weekly_detail.csv`, `target_YYYY.csv` | Generated/input CSV datasets (**gitignored**). |
 | `pull_log.txt`, `pull_status.txt` | Execution log and last-run status (`OK ...` or `GAGAL ...`). |
 | `README.md`, `PUBLISH.md` | User-facing setup, CLI usage, and web server publishing docs (in Indonesian). |
 
