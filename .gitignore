@@ -16,3 +16,6 @@ cron.log
 
 # Proprietary JDBC driver
 ifxjdbc.jar
+
+# Viewer per toko (hasil generate)
+toko/

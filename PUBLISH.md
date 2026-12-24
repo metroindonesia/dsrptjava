@@ -100,3 +100,34 @@ Daftarkan task yang menjalankan `D:\MetroDashboard\tarik_data_metro.bat` setiap 
       deny all;
   }
   ```
+
+---
+
+## Viewer per toko (login user toko)
+
+Setiap tarikan data juga membuat satu viewer per toko:
+
+```
+toko/MBS/metro-dsr-viewer.html
+toko/MPM/metro-dsr-viewer.html
+...
+```
+
+File per toko **hanya berisi data toko itu** (sales, LY, target, detail kategori s.d. brand, channel, diskon, weekly). Data toko lain tidak ada di dalam file, jadi aman walaupun user membuka "View source".
+
+Aturan akses yang diminta bisnis:
+- **User toko (SM):** hanya boleh membuka `toko/<KODE_TOKO>/` miliknya.
+- **User all-store (saat ini hanya Pak Fery, plus Pak Eddy):** boleh membuka viewer semua toko `metro-dsr-viewer.html`.
+- **Regional:** belum dibuka (menunggu keputusan bisnis).
+
+Contoh Nginx (Basic Auth, satu file password per toko):
+
+```nginx
+location = /metro-dsr-viewer.html { auth_basic "Metro DSR"; auth_basic_user_file /etc/nginx/dsr/all.htpasswd; }
+location ~ ^/toko/([A-Z]+)/ {
+    auth_basic "Metro DSR $1";
+    auth_basic_user_file /etc/nginx/dsr/toko_$1.htpasswd;
+}
+```
+
+Bisa juga memakai sistem login yang sudah ada di server, asalkan setiap user toko hanya diarahkan ke folder tokonya sendiri.

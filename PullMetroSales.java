@@ -576,7 +576,8 @@ public class PullMetroSales {
                 : "";
 
         String json = buildBundleJson(files, pullTxt);
-        String viewerHtml = Files.readString(tpl, StandardCharsets.UTF_8).replace("/*__BUNDLE__*/null", json);
+        String tplText = Files.readString(tpl, StandardCharsets.UTF_8);
+        String viewerHtml = tplText.replace("/*__BUNDLE__*/null", json);
 
         String viewerName = "metro-dsr-viewer.html";
         List<Path> targets = new ArrayList<>();
@@ -602,6 +603,84 @@ public class PullMetroSales {
         long secs = Duration.between(t0, Instant.now()).toSeconds();
         log(String.format("OK  viewer  %d folder  %.1f MB  %ds",
                 targets.size(), viewerHtml.getBytes(StandardCharsets.UTF_8).length / (1024.0 * 1024.0), secs));
+
+        buildStoreViewers(files, pullTxt, tplText);
+    }
+
+    /**
+     * Viewer per toko: toko/<KODE>/metro-dsr-viewer.html, hanya berisi data toko itu
+     * (sales, LY, target, detail, channel, diskon, weekly). Dipakai untuk login user toko:
+     * web server mengizinkan user toko hanya membuka folder tokonya sendiri.
+     * Toko = toko yang punya penjualan di file kuartal tahun terbaru.
+     */
+    private void buildStoreViewers(Map<String, String> files, String pullTxt, String tplText) throws IOException {
+        Instant t0 = Instant.now();
+        String latestYear = files.keySet().stream()
+                .filter(n -> Q_FILE_RX.matcher(n).matches())
+                .map(n -> n.substring(3, 7))
+                .max(String::compareTo).orElse(null);
+        if (latestYear == null) {
+            return;
+        }
+        java.util.TreeSet<String> stores = new java.util.TreeSet<>();
+        for (Map.Entry<String, String> e : files.entrySet()) {
+            if (!Q_FILE_RX.matcher(e.getKey()).matches() || !e.getKey().endsWith(latestYear + ".csv")) {
+                continue;
+            }
+            String[] lines = e.getValue().split("\\r?\\n");
+            for (int i = 1; i < lines.length; i++) {
+                String st = storeOf(lines[i]);
+                if (!st.isEmpty()) {
+                    stores.add(st);
+                }
+            }
+        }
+        Path root = baseDir.resolve("toko");
+        long bytes = 0;
+        for (String store : stores) {
+            Map<String, String> f = new LinkedHashMap<>();
+            for (Map.Entry<String, String> e : files.entrySet()) {
+                f.put(e.getKey(), filterByStore(e.getValue(), store));
+            }
+            String html = tplText.replace("/*__BUNDLE__*/null", buildBundleJson(f, pullTxt));
+            Path dir = root.resolve(store);
+            Files.createDirectories(dir);
+            writeStringAtomic(dir.resolve("metro-dsr-viewer.html"), html);
+            bytes += html.getBytes(StandardCharsets.UTF_8).length;
+        }
+        long secs = Duration.between(t0, Instant.now()).toSeconds();
+        log(String.format("OK  viewer per toko  %d toko  %.1f MB  %ds", stores.size(), bytes / (1024.0 * 1024.0), secs));
+    }
+
+    /** Kolom ke-2 (store) dari satu baris CSV. */
+    private static String storeOf(String line) {
+        int a = line.indexOf(',');
+        if (a < 0) {
+            return "";
+        }
+        int b = line.indexOf(',', a + 1);
+        return (b < 0 ? line.substring(a + 1) : line.substring(a + 1, b)).trim();
+    }
+
+    /** Header + baris milik toko itu saja. Target memakai kode MTIS untuk MTI. */
+    private static String filterByStore(String text, String store) {
+        String[] lines = text.split("\\r?\\n");
+        StringBuilder sb = new StringBuilder(text.length() / 8 + 256);
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            if (i == 0) {
+                sb.append(line).append('\n');
+                continue;
+            }
+            if (line.isEmpty()) {
+                continue;
+            }
+            String st = storeOf(line);
+            if (st.equals(store) || ("MTI".equals(store) && st.equals("MTIS"))) {
+                sb.append(line).append('\n');
+            }
+        }
+        return sb.toString();
     }
 
     private static boolean isBundleFile(String name) {
